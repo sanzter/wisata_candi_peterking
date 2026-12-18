@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -10,22 +14,114 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   // TODO 1 : Deklarasi Varibel yang dibutuhkan
   bool isSignedIn = false;
-  String fullName = 'Peter King';
-  String userName = 'peterking'; 
+  String fullName = '-';
+  String userName = '-';
   int favoriteCandiCount = 0;
 
+  String _imageFile = '';
+  final picker = ImagePicker();
+
   //TODO 5: implementasi fungsi signIn
-  void signIn() {
-    setState(() {
-      isSignedIn = !isSignedIn;
-    });
+  Future<void> signIn() async {
+    await Navigator.pushNamed(context, '/signin');
+    await _loadProfile();
   }
 
   //TODO 6: implementasi fungsi signOut
-  void signOut() {
+  void signOut() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    await prefs.setBool('isSignedIn', false);
+
+    if (!mounted) return;
+
     setState(() {
-      isSignedIn = !isSignedIn;
+      isSignedIn = false;
+      fullName = '-';
+      userName = '-';
+      _imageFile = '';
     });
+  }
+
+  void _showPicker() {
+    showModalBottomSheet(
+      context: context,
+      builder: (BuildContext context) {
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(
+                'Image Source',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+            ListTile(
+              leading: Icon(Icons.photo_library),
+              title: Text('Gallery'),
+              onTap: () {
+                Navigator.of(context).pop();
+                _getImage(ImageSource.gallery);
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.photo_camera),
+              title: Text('Camera'),
+              onTap: () {
+                Navigator.of(context).pop();
+                _getImage(ImageSource.camera);
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _loadProfile() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    if (!mounted) return;
+
+    setState(() {
+      isSignedIn = prefs.getBool('isSignedIn') ?? false;
+
+      if (isSignedIn) {
+        _imageFile = prefs.getString('profile_image_base64') ?? '';
+      } else {
+        _imageFile = '';
+      }
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  Future<void> _getImage(ImageSource source) async {
+    final pickedFile = await picker.pickImage(
+      source: source,
+      maxWidth: 512,
+      maxHeight: 512,
+      imageQuality: 75,
+    );
+
+    if (pickedFile != null) {
+      final bytes = await pickedFile.readAsBytes();
+      final base64Image = base64Encode(bytes);
+
+      final prefs = await SharedPreferences.getInstance();
+
+      await prefs.setString('profile_image_base64', base64Image);
+
+      if (!mounted) return;
+
+      setState(() {
+        _imageFile = base64Image;
+      });
+    }
   }
 
   @override
@@ -60,13 +156,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                           child: CircleAvatar(
                             radius: 50,
-                            backgroundImage:
-                                AssetImage('images/placeholder_image.png'),
+                            backgroundImage: _imageFile.isNotEmpty
+                                ? MemoryImage(base64Decode(_imageFile))
+                                : AssetImage('images/placeholder_image.png'),
                           ),
                         ),
                         if (isSignedIn)
                           IconButton(
-                            onPressed: () {},
+                            onPressed: _showPicker,
                             icon: Icon(
                               Icons.camera_alt,
                               color: Colors.deepPurple[50],
@@ -95,7 +192,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                             ),
-                          )
+                          ),
                         ],
                       ),
                     ),
@@ -107,7 +204,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ],
                 ),
-                
+
                 SizedBox(height: 4),
                 Divider(color: Colors.deepPurple[100]),
                 SizedBox(height: 4),
@@ -125,7 +222,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                             ),
-                          )
+                          ),
                         ],
                       ),
                     ),
@@ -137,7 +234,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ],
                 ),
-                
+
                 SizedBox(height: 4),
                 Divider(color: Colors.deepPurple[100]),
                 SizedBox(height: 4),
@@ -155,7 +252,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                             ),
-                          )
+                          ),
                         ],
                       ),
                     ),
@@ -167,7 +264,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ],
                 ),
-                 
+
                 //TODO 4 : Buat bagian ProfileAction yang berisi tombol Sign In dan Sign Outs
                 SizedBox(height: 4),
                 Divider(color: Colors.deepPurple[100]),

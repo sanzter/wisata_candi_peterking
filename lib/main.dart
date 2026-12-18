@@ -3,6 +3,7 @@ import 'package:wisata_candi/screens/favorite_screen.dart';
 import 'package:wisata_candi/screens/home_screen.dart';
 import 'package:wisata_candi/screens/profile_screen.dart';
 import 'package:wisata_candi/screens/search_screen.dart';
+import 'package:wisata_candi/screens/sign_in_screen.dart';
 import 'package:wisata_candi/screens/sign_up_screen.dart';
 
 void main() {
@@ -27,9 +28,18 @@ class MyApp extends StatelessWidget {
       // home: ProfileScreen(),
       // home: HomeScreen(),
       // home: SearchScreen(),
-      // home: HomeScreen()
-      home: SignUpScreen(),
+      // home: HomeScreen(),
+      // home: SignUpScreen(),
+      home: MainScreen(),
+      initialRoute: "/",
+      routes: {
+        "/homescreen": (context) => HomeScreen(),
+        "/signin": (context) => SignInScreen(),
+        "/signup": (context) => SignUpScreen(),
+      }
+
     );
+
   }
 }
 
